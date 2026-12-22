@@ -22,7 +22,16 @@ export const rules: Rule[] = [
   // The checks can't be loosened without somebody looking.
   {
     level: 'high',
-    files: ['.github/**', 'scripts/**', 'eslint.config.js', '.dependency-cruiser.mjs', '.secretlint*', 'tsconfig.json'],
+    files: [
+      '.github/**',
+      'scripts/**',
+      'eslint.config.js',
+      'playwright.config.ts',
+      'test/app.ts',
+      '.dependency-cruiser.mjs',
+      '.secretlint*',
+      'tsconfig.json',
+    ],
     what: 'the checks themselves',
   },
   { level: 'high', files: ['src/auth/**', 'src/lib/api/client.ts'], what: 'how people sign in and stay signed in' },
