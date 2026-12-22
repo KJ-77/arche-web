@@ -1,0 +1,13 @@
+# Dependencies can't run install scripts unless they're allowed here.
+allowBuilds:
+  esbuild: true
+
+# The generator declares TypeScript 5 but works with 6, which the rest of the project uses.
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6'
+
+# New releases wait 24 hours before they can be installed, with no silent exceptions: most hijacked
+# packages are caught and pulled within that time.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
