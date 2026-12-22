@@ -29,7 +29,9 @@ export function DeleteNoteDialog({ note, children }: { note: Note; children: Rea
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this note?</AlertDialogTitle>
-          <AlertDialogDescription className="break-words">“{note.title}” will be gone for good.</AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">
+            “{note.title}” will be gone for good.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         {remove.isError && (
           <p role="alert" className="text-sm text-destructive">
