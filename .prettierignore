@@ -1,0 +1,7 @@
+# Generated, or kept as its library ships it.
+pnpm-lock.yaml
+openapi.json
+src/lib/api/schema.d.ts
+src/components/ui/
+local/
+*.local.*
