@@ -17,13 +17,25 @@ Open http://localhost:5180 and sign in with any email address.
 
 ## How it's organised
 
-| Folder | What lives there |
-|---|---|
-| `src/pages/` | Thin pages that only put features together |
-| `src/features/<name>/` | A feature: its components, and its calls to the API |
-| `src/auth/` | Signing in, behind one small interface, so the provider can change without touching a screen |
-| `src/lib/api/` | The typed API client. `schema.d.ts` is generated |
-| `src/components/ui/` | shadcn/ui components |
+| Folder                 | What lives there                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `src/pages/`           | Thin pages that only put features together                                                   |
+| `src/features/<name>/` | A feature: its components, and its calls to the API                                          |
+| `src/auth/`            | Signing in, behind one small interface, so the provider can change without touching a screen |
+| `src/lib/api/`         | The typed API client. `schema.d.ts` is generated                                             |
+| `src/components/ui/`   | shadcn/ui components                                                                         |
+
+## Checks
+
+`pnpm verify` runs everything at once: types, lint, formatting, folder boundaries, the generated API types, the production build, leaked secrets and vulnerable packages. GitHub Actions runs the same command on every pull request.
+
+When the checks finish, a second workflow comments on the pull request with a one-page report. It gives the change a risk level, links to the exact lines worth reading, and says what can be skipped. `pnpm report` prints the same page for the files as they are now.
+
+- **Low:** wording, styling, documentation or new tests. Nothing to read.
+- **Normal:** a feature. The summary is enough.
+- **High:** signing in, money, data, the build or the checks themselves. The report names the lines.
+
+The rules are in [`scripts/risk-rules.ts`](scripts/risk-rules.ts), in plain order from top to bottom. The report always runs from `main`, so a pull request can't change how it is judged. [`ruleset-main.json`](.github/ruleset-main.json) holds the branch rules: changes reach `main` through a pull request with green checks.
 
 ## When the API changes
 
