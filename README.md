@@ -43,6 +43,17 @@ The report also shows every screen that looks different from `main`, before and 
 
 The rules are in [`scripts/risk-rules.ts`](scripts/risk-rules.ts), in plain order from top to bottom. The report always runs from `main`, so a pull request can't change how it is judged. [`ruleset-main.json`](.github/ruleset-main.json) holds the branch rules: changes reach `main` through a pull request with green checks.
 
+## Releasing it
+
+Vercel hosts it, and follows two branches:
+
+- **`main`** is staging. Every merge shows up at the address Vercel gives that branch.
+- **`production`** is what visitors get. Only the Release button moves it: Actions, Release, Run workflow. It refuses while a `TODO(launch)` is left in the code, or when the checks haven't passed with the latest change.
+
+If a change needs a new version of the API, release the API first. To go back, use Instant Rollback on Vercel's Deployments page.
+
+To set it up, import this repo into Vercel, choose `production` as the branch for the Production environment, and add `VITE_API_URL` twice: the production API's address for Production, and staging's for Preview.
+
 ## When the API changes
 
 With `arche-api` cloned next to this repo, run `pnpm api:types`, then `pnpm typecheck`. Anything the change breaks here shows up as a type error.
