@@ -17,22 +17,61 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The browser tests start the real API, so both repos sit next to each other, as on your machine.
+    defaults:
+      run:
+        working-directory: arche-web
     steps:
       # Actions are pinned to a commit: a tag can be moved to other code, a commit can't.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: arche-web
+          persist-credentials: false
+      # A branch with the same name in the API goes with this one, so a change that spans both repos is
+      # tested as a whole before either half is merged. Otherwise the API's main is used.
+      - name: Find the API branch that goes with this one
+        id: api
+        env:
+          API: ${{ github.server_url }}/${{ github.repository_owner }}/arche-api
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if [ -n "$BRANCH" ] && git ls-remote --exit-code --heads "$API" "refs/heads/$BRANCH" > /dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+      # Between private repos, both this and the step above need a read-only deploy key.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/arche-api
+          ref: ${{ steps.api.outputs.ref }}
+          path: arche-api
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: arche-web/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version-file: arche-web/.node-version
           cache: pnpm
+          cache-dependency-path: '*/pnpm-lock.yaml'
       - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        working-directory: arche-api
       - run: pnpm verify
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: verify
-          path: node_modules/.cache/verify.json
+          path: arche-web/node_modules/.cache/verify.json
           include-hidden-files: true
+          retention-days: 7
+      # Screenshots and a step-by-step recording of whatever failed: npx playwright show-report <folder>
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: browser-report
+          path: arche-web/node_modules/.cache/browser/report
+          include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 7

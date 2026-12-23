@@ -5,7 +5,10 @@ import { defineConfig, loadEnv } from 'vite';
 
 // The browser only ever talks to one origin locally, so there is no CORS to configure.
 const proxy = {
-  '/api': { target: 'http://127.0.0.1:3100', rewrite: (url: string) => url.replace(/^\/api/, '') },
+  '/api': {
+    target: `http://127.0.0.1:${process.env.API_PORT ?? 3100}`,
+    rewrite: (url: string) => url.replace(/^\/api/, ''),
+  },
 };
 
 export default defineConfig(({ command, mode }) => {
