@@ -1,4 +1,4 @@
-import type { Auth } from './auth';
+import type { Auth } from './port';
 
 type Session = { email: string; token: string };
 
@@ -23,7 +23,7 @@ function write(session: Session | null) {
 /** Development adapter: asks the local API for a token. The deployed API has no such endpoint. */
 export const localAuth: Auth = {
   email: () => read()?.email ?? null,
-  token: async () => read()?.token ?? null,
+  token: () => Promise.resolve(read()?.token ?? null),
   async signIn(email) {
     const response = await fetch('/api/local/sign-in', {
       method: 'POST',

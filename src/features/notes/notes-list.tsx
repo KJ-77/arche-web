@@ -61,7 +61,9 @@ const NoteRow = ({ note }: { note: Note }) => (
   <li className="flex items-start gap-3 p-4">
     <div className="min-w-0 flex-1 space-y-1">
       <h2 className="font-medium break-words">{note.title}</h2>
-      {note.body && <p className="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground">{note.body}</p>}
+      {note.body && (
+        <p className="line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground">{note.body}</p>
+      )}
       <time dateTime={note.createdAt} className="block text-xs text-muted-foreground">
         {day.format(new Date(note.createdAt))}
       </time>

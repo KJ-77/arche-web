@@ -5,3 +5,4 @@ local/
 .env.*
 !.env.example
 *.log
+*.local.*

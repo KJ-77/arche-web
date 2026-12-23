@@ -1,0 +1,77 @@
+// How much attention a change needs. The first rule that fits a file decides, from top to bottom, and the
+// pull request takes the level of its riskiest file. A file no rule fits counts as high.
+//
+//   low      nothing to read
+//   normal   the summary is enough
+//   high     somebody reads the lines
+import {
+  type LineRule,
+  type Rule,
+  addsPackagesOrCommands,
+  onlyAddsLines,
+  onlyWordingOrStyling,
+  removesTests,
+} from './risk.ts';
+
+const tests = ['test/**', 'scripts/**/*.test.ts'];
+
+export const rules: Rule[] = [
+  { level: 'high', files: tests, when: removesTests, what: 'removed tests' },
+  { level: 'low', files: tests, when: onlyAddsLines, what: 'new tests' },
+
+  // A line here decides what the whole world can read, or what silently goes missing. It's quick to check.
+  { level: 'high', files: ['**/.gitignore'], what: 'which files get committed' },
+
+  // The checks can't be loosened without somebody looking.
+  {
+    level: 'high',
+    files: ['.github/**', 'scripts/**', 'eslint.config.js', '.dependency-cruiser.mjs', '.secretlint*', 'tsconfig.json'],
+    what: 'the checks themselves',
+  },
+  { level: 'high', files: ['src/auth/**', 'src/lib/api/client.ts'], what: 'how people sign in and stay signed in' },
+  { level: 'high', files: ['package.json'], when: addsPackagesOrCommands, what: 'a new package or command' },
+  {
+    level: 'high',
+    files: ['pnpm-workspace.yaml', 'vite.config.ts', 'vercel.json', '.env.example', '.node-version'],
+    what: 'how the app is built and served',
+  },
+
+  { level: 'low', files: ['**/*.md', 'LICENSE'], what: 'documentation' },
+  { level: 'low', files: ['public/**', 'src/**/*.css'], what: 'styling' },
+  { level: 'low', files: ['src/**/*.tsx'], when: onlyWordingOrStyling, what: 'wording and styling' },
+  {
+    level: 'low',
+    files: ['.prettier*', '.gitattributes', 'components.json'],
+    what: 'editor and formatting settings',
+  },
+
+  {
+    level: 'normal',
+    files: ['openapi.json', 'src/lib/api/schema.d.ts'],
+    what: 'generated from the API',
+    generated: true,
+  },
+  { level: 'normal', files: ['package.json', 'pnpm-lock.yaml'], what: 'package versions', generated: true },
+  { level: 'normal', files: ['src/components/ui/**'], what: 'library components' },
+  { level: 'normal', files: tests, what: 'changed tests' },
+  { level: 'normal', files: ['src/**', 'index.html'], what: 'app code' },
+];
+
+// Lines that are high risk wherever they turn up, added or removed.
+export const lineRules: LineRule[] = [
+  {
+    files: ['src/**/*.tsx', 'index.html'],
+    pattern: /[\w.+-]+@[\w-]+\.\w{2,}|\+\d[\d\s()-]{7,}\d|\b0\d[\d\s-]{6,}\d\b|https?:\/\/|\b(tel|mailto|wa\.me)\b/i,
+    what: 'a contact detail or link that people will use',
+  },
+  {
+    files: ['src/**'],
+    pattern: /\b(price|amount|currency|refund|invoice|payment|discount|commission|checkout)/i,
+    what: 'money',
+  },
+  {
+    files: ['src/**'],
+    pattern: /dangerouslySetInnerHTML|\beval\(|new Function\(/,
+    what: 'a way to run code from data',
+  },
+];
