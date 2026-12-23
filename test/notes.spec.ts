@@ -1,11 +1,13 @@
-import { expect, giveNotes, newEmail, notes, signIn, test, writeNote } from './app';
+import { expect, giveNotes, newEmail, notes, picture, signIn, test, writeNote } from './app';
 
 test('pressing New note opens a dialog, and saving puts the note at the top', async ({ page }) => {
   await signIn(page);
   await expect(page.getByText('No notes yet')).toBeVisible();
+  await picture(page, 'no notes yet');
   await writeNote(page, 'Groceries', 'Milk\nEggs');
   await writeNote(page, 'Call the bank');
   await expect(notes(page)).toHaveText([/Call the bank/, /Groceries\s*Milk\s*Eggs/]);
+  await picture(page, 'two notes');
 
   await page.reload();
   await expect(notes(page), 'they were really saved').toHaveCount(2);
@@ -30,6 +32,7 @@ test('editing opens the note as it is, and shows the change once saved', async (
   const dialog = page.getByRole('dialog', { name: 'Edit note' });
   await expect(dialog.getByLabel('Title')).toHaveValue('Groceries');
   await expect(dialog.getByLabel('Text')).toHaveValue('Milk');
+  await picture(page, 'editing a note');
 
   await dialog.getByLabel('Title').fill('Groceries for Sunday');
   await dialog.getByRole('button', { name: 'Save note' }).click();
@@ -44,6 +47,7 @@ test('deleting asks first, and "Keep it" keeps it', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Delete Old plan' }).click();
   await expect(question).toContainText('“Old plan” will be gone for good.');
+  await picture(page, 'deleting a note');
   await question.getByRole('button', { name: 'Keep it' }).click();
   await expect(question).toBeHidden();
   await expect(notes(page)).toHaveCount(1);
@@ -74,6 +78,7 @@ test('without a connection, saving says so and keeps what was typed', async ({ p
   await context.setOffline(true);
   await dialog.getByRole('button', { name: 'Save note' }).click();
   await expect(dialog.getByRole('alert')).toContainText('could not reach the server');
+  await picture(page, 'saving without a connection');
   await expect(dialog.getByLabel('Title')).toHaveValue('Written on the bus');
 
   await context.setOffline(false);
@@ -87,6 +92,7 @@ test('when the notes can’t load, there is a way to try again', async ({ page }
   await page.route('**/api/v1/notes*', (route) => route.abort());
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('could not reach the server');
+  await picture(page, 'notes that would not load');
 
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Try again' }).click();
