@@ -39,6 +39,8 @@ When the checks finish, a second workflow comments on the pull request with a on
 - **Normal:** a feature. The summary is enough.
 - **High:** signing in, money, data, the build or the checks themselves. The report names the lines.
 
+The report also shows every screen that looks different from `main`, before and after. The browser tests take the pictures, with `picture(page, 'a name')`, and the pipeline keeps them on the branch `screenshots`.
+
 The rules are in [`scripts/risk-rules.ts`](scripts/risk-rules.ts), in plain order from top to bottom. The report always runs from `main`, so a pull request can't change how it is judged. [`ruleset-main.json`](.github/ruleset-main.json) holds the branch rules: changes reach `main` through a pull request with green checks.
 
 ## When the API changes

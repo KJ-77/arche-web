@@ -15,9 +15,69 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Keeps the pictures on a branch of their own, called screenshots, because a comment can only show pictures
+  # that have an address. A job of its own, because it may write to the repo: it only moves files around, and
+  # runs no packages and nothing from the pull request.
+  pictures:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.pull_requests[0].number > 0)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # One at a time, so two never add to the branch at once.
+    concurrency:
+      group: pictures
+      cancel-in-progress: false
+    permissions:
+      actions: read # the pictures
+      contents: write # the branch they go on
+    outputs:
+      commit: ${{ steps.shelf.outputs.commit }}
+    steps:
+      # Keeps its login, unlike everywhere else: the last step pushes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Put them on their branch
+        id: shelf
+        env:
+          FOLDER: ${{ github.event.workflow_run.head_branch == 'main' && 'main' || format('pull-{0}', github.event.workflow_run.pull_requests[0].number) }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --quiet --depth 1 origin screenshots; then
+            git switch --quiet --create screenshots FETCH_HEAD
+          else
+            git switch --quiet --orphan screenshots
+          fi
+          rm -rf "$FOLDER"
+          mkdir "$FOLDER"
+          if [ "$FOLDER" = main ]; then
+            # What the next pull requests get compared with: every screen, under its own name.
+            for file in "$RUNNER_TEMP"/pictures/after-*.png; do
+              name=$(basename "$file")
+              cp "$file" "main/${name#after-}"
+            done
+          else
+            cp "$RUNNER_TEMP"/pictures/* "$FOLDER/"
+          fi
+          git add --all .
+          git diff --cached --quiet || git commit --quiet --message "Pictures: $FOLDER"
+          git push --quiet origin screenshots
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   report:
-    # Pull requests from forks have no entry in this list, and get no report.
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.pull_requests[0].number > 0
+    needs: pictures
+    # Pull requests from forks have no entry in this list, and get no report. Without pictures there is still one.
+    if: >-
+      !cancelled() && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.pull_requests[0].number > 0
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -48,7 +108,17 @@ jobs:
           path: results
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.pictures.result == 'success'
+        with:
+          name: pictures
+          path: pictures
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - name: Write the report
+        env:
+          PICTURES: ${{ needs.pictures.result == 'success' && 'pictures' || '' }}
+          PICTURES_ADDRESS: ${{ github.server_url }}/${{ github.repository }}/raw/${{ needs.pictures.outputs.commit }}/pull-${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
           node scripts/pr-report.ts --base origin/main --head "$HEAD_SHA" --results results/verify.json \
             --pull "$GITHUB_SERVER_URL/$GH_REPO/pull/$PULL" --level level.txt > report.md

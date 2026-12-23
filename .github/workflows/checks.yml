@@ -79,6 +79,20 @@ jobs:
           path: arche-web/node_modules/.cache/verify.json
           include-hidden-files: true
           retention-days: 7
+      # How the screens look now, next to how they look on main. The report shows the ones that differ.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # there is nothing to compare with until the first pictures from main
+        with:
+          ref: screenshots
+          path: shelf
+          persist-credentials: false
+      - run: node scripts/compare-pictures.ts ../shelf/main node_modules/.cache/browser/results/pictures ../pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 7
       # Screenshots and a step-by-step recording of whatever failed: npx playwright show-report <folder>
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
