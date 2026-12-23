@@ -31,6 +31,8 @@ Open http://localhost:5180 and sign in with any email address.
 
 The browser tests in [`test/`](test) use the production build against the real API, on a database that disappears afterwards. They need Chrome, Docker, and `arche-api` cloned next to this repo with its packages installed. Each title says in plain words what a person can do. When one fails, `npx playwright show-report node_modules/.cache/browser/report` replays it step by step.
 
+On GitHub, the API is fetched for them. If its repo is private, that takes a deploy key that can only read it, as the secret `API_DEPLOY_KEY` here.
+
 When the checks finish, a second workflow comments on the pull request with a one-page report. It gives the change a risk level, links to the exact lines worth reading, and says what can be skipped. `pnpm report` prints the same page for the files as they are now.
 
 - **Low:** wording, styling, documentation or new tests. Nothing to read.

@@ -29,22 +29,35 @@ jobs:
           persist-credentials: false
       # A branch with the same name in the API goes with this one, so a change that spans both repos is
       # tested as a whole before either half is merged. Otherwise the API's main is used.
+      #
+      # When the API's repo is private, API_DEPLOY_KEY has to hold a key that can only read it. The key is
+      # gone again before any code of this project runs.
       - name: Find the API branch that goes with this one
         id: api
         env:
-          API: ${{ github.server_url }}/${{ github.repository_owner }}/arche-api
+          API: ${{ github.repository_owner }}/arche-api
           BRANCH: ${{ github.head_ref }}
+          KEY: ${{ secrets.API_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$BRANCH" ] && git ls-remote --exit-code --heads "$API" "refs/heads/$BRANCH" > /dev/null; then
-            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
+          address="$GITHUB_SERVER_URL/$API"
+          if [ -n "$KEY" ]; then
+            (umask 077 && echo "$KEY" > "$RUNNER_TEMP/key")
+            gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
+            export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+            address="git@github.com:$API.git"
           fi
-      # Between private repos, both this and the step above need a read-only deploy key.
+          ref=main
+          if [ -n "$BRANCH" ] && git ls-remote --exit-code --heads "$address" "refs/heads/$BRANCH" > /dev/null; then
+            ref=$BRANCH
+          fi
+          rm -f "$RUNNER_TEMP/key"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/arche-api
           ref: ${{ steps.api.outputs.ref }}
+          ssh-key: ${{ secrets.API_DEPLOY_KEY }}
           path: arche-api
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
