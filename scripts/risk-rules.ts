@@ -19,8 +19,8 @@ export const rules: Rule[] = [
   { level: 'high', files: tests, when: removesTests, what: 'removed tests' },
   { level: 'low', files: tests, when: onlyAddsLines, what: 'new tests' },
 
-  // A line here decides what the whole world can read, or what silently goes missing. It's quick to check.
-  { level: 'high', files: ['**/.gitignore'], what: 'which files get committed' },
+  // One line here can publish a file, leave one out, or hide its changes from a pull request.
+  { level: 'high', files: ['**/.gitignore', '**/.gitattributes'], what: 'which files get committed and shown' },
 
   // The checks can't be loosened without somebody looking.
   {
@@ -50,7 +50,7 @@ export const rules: Rule[] = [
   { level: 'low', files: ['src/**/*.tsx'], when: onlyWordingOrStyling, what: 'wording and styling' },
   {
     level: 'low',
-    files: ['.prettier*', '.gitattributes', 'components.json'],
+    files: ['.prettier*', 'components.json'],
     what: 'editor and formatting settings',
   },
 
