@@ -1,12 +1,14 @@
-import { expect, notes, signIn, test, writeNote } from './app';
+import { expect, notes, picture, signIn, test, writeNote } from './app';
 
 test('a signed-out visitor signs in first, then lands on the page they asked for', async ({ page }) => {
   await page.goto('/some/old/link');
   await expect(page).toHaveURL('/sign-in');
+  await picture(page, 'signing in');
   await page.getByLabel('Email').fill('visitor@example.com');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/some/old/link');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await picture(page, 'page not found');
 });
 
 test('after signing out, the next person sees none of the last one’s notes', async ({ page }) => {

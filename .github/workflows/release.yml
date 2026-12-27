@@ -1,0 +1,50 @@
+name: Release
+
+# The Release button. Vercel puts whatever the branch `production` points at in front of visitors, so this
+# moves that branch to the latest change on main. If the change needs a new API, release the API first.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # what the checks said
+      contents: write # moves the branch, and adds to the list of releases
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Keeps its login, because it pushes. The whole history, so the push can only ever go forward.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Nothing temporary is left in the code
+        run: |
+          if git grep -nE 'TODO\(launch\)' -- ':!*.md'; then
+            echo '::error::The lines above are still temporary. Give them their real values first.'
+            exit 1
+          fi
+      - name: The checks passed with exactly this code
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" \
+            --jq '.total_count')
+          if [ "$passed" = 0 ]; then
+            echo '::error::The checks have not passed with the latest change on main. Wait for them, or fix it first.'
+            exit 1
+          fi
+      - name: Give it to Vercel
+        run: git push origin "$GITHUB_SHA:refs/heads/production"
+      # Keeps a list of what went live and when, with every pull request in it.
+      - name: Add it to the list of releases
+        run: |
+          gh release create "release-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Release $GITHUB_RUN_NUMBER" --generate-notes

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, type Page, test as base, expect } from '@playwright/test';
 
 /** Every test also fails when the page logs an error or throws, whatever else it was looking at. */
@@ -17,8 +16,23 @@ export const test = base.extend<{ page: Page }>({
 });
 export { expect };
 
-/** Somebody new every time, so tests never see each other's notes and can run side by side. */
-export const newEmail = () => `${randomUUID()}@example.com`;
+const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const accounts = new Map<string, number>();
+/**
+ * Somebody new for every test, so they never see each other's notes and can run side by side. The same
+ * address on every run, because it's on the pictures. The database is always new, so nobody has it yet.
+ */
+export function newEmail(): string {
+  const { title, testId } = test.info();
+  const count = (accounts.get(testId) ?? 0) + 1;
+  accounts.set(testId, count);
+  return `${slug(title).slice(0, 40)}-${count}@example.com`;
+}
 
 export async function signIn(page: Page, email = newEmail()): Promise<string> {
   // Already there after signing out. Loading the page again would hide anything left over in memory.
@@ -40,6 +54,21 @@ export async function giveNotes(request: APIRequestContext, email: string, title
     });
     expect(response.status()).toBe(201);
   }
+}
+
+/**
+ * Takes a picture of the screen, for the report on the pull request. It shows the screens that look different
+ * from main, so take one wherever a person would want to see the result. The name becomes its title there.
+ */
+export async function picture(page: Page, name: string) {
+  const { project } = test.info();
+  await page.screenshot({
+    path: `${project.outputDir}/pictures/${project.name}-${slug(name)}.png`,
+    animations: 'disabled',
+    scale: 'css',
+    // Today's date, and messages that come and go, would make every picture look like a change.
+    style: 'time, [data-sonner-toaster] { visibility: hidden }',
+  });
 }
 
 export const notes = (page: Page) => page.getByRole('main').getByRole('listitem');
