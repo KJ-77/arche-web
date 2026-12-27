@@ -43,6 +43,9 @@ const cases: [name: string, level: Level, file: string, versions: Versions, from
   ['a .gitignore inside a folder', 'high', 'src/.gitignore', { after: '*.ts' }],
   ['the pipeline', 'high', '.github/workflows/checks.yml', edited],
   ['these rules', 'high', 'scripts/risk-rules.ts', edited],
+  ['the screens for signing in', 'high', 'src/features/sign-in/reset-form.tsx', edited],
+  ['the words on those screens', 'low', 'src/features/sign-in/a.tsx', screen('<p>Hello</p>', '<p>Hello there</p>')],
+  ['a new folder in the app', 'high', 'src/workers/sync.ts', { after: 'x' }],
   ['a file no rule knows', 'high', 'Dockerfile', { after: 'FROM node' }],
 ];
 

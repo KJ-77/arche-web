@@ -63,7 +63,14 @@ export const rules: Rule[] = [
   { level: 'normal', files: ['package.json', 'pnpm-lock.yaml'], what: 'package versions', generated: true },
   { level: 'normal', files: ['src/components/ui/**'], what: 'library components' },
   { level: 'normal', files: tests, what: 'changed tests' },
-  { level: 'normal', files: ['src/**', 'index.html'], what: 'app code' },
+  { level: 'high', files: ['src/features/sign-in/**'], what: 'how people sign in and stay signed in' },
+  // Only what's named here. A new file or folder beside these counts as high until a rule says what it is,
+  // because it may well be the most sensitive one.
+  {
+    level: 'normal',
+    files: ['src/features/**', 'src/pages/**', 'src/components/**', 'src/*.tsx', 'src/vite-env.d.ts', 'index.html'],
+    what: 'app code',
+  },
 ];
 
 // Lines that are high risk wherever they turn up, added or removed.
