@@ -39,6 +39,7 @@ const cases: [name: string, level: Level, file: string, versions: Versions, from
   ['a file leaving the sign-in folder', 'high', 'src/lib/token.ts', edited, 'src/auth/token.ts'],
   ['how the app is served', 'high', 'vercel.json', edited],
   ['which files stay out of the repo', 'high', '.gitignore', { before: 'local/', after: '' }],
+  ['which changes a pull request hides', 'high', '.gitattributes', { after: 'src/** -diff' }],
   ['a .gitignore inside a folder', 'high', 'src/.gitignore', { after: '*.ts' }],
   ['the pipeline', 'high', '.github/workflows/checks.yml', edited],
   ['these rules', 'high', 'scripts/risk-rules.ts', edited],

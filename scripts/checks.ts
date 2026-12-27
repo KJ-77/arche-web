@@ -19,6 +19,8 @@ export const checks: Check[] = [
     env: { VITE_API_URL: 'https://api.example.com' },
     detail: [/index-\S+\.js\s+.*gzip:\s+(\S+ kB)/, '$1 of JavaScript'],
   },
+  // Uses the production build against the real API, from the repo next to this one.
+  { name: 'Browser', command: 'playwright test', detail: [/(\d+) passed/, '$1 flows'] },
   { name: 'Risk rules', command: 'node --test "scripts/*.test.ts"', detail: [/pass (\d+)/, '$1 tests'] },
   { name: 'Secrets', command: 'secretlint "**/*" --maskSecrets' },
   // Only what reaches users. A weakness in a build tool can't be reached from the internet.
